@@ -96,7 +96,7 @@ button.x{flex:none;width:44px;padding:0;color:var(--berry)}
 <main>
   <header>
     <h1>Gift <span>Exchange</span></h1>
-    <p class="muted">Every kid gives one gift and gets one gift. Nobody draws a brother or sister.</p>
+    <p class="muted">Every kid gives one gift and gets one gift. With two or more families, nobody draws a brother or sister. One family works too.</p>
   </header>
 
   <section aria-labelledby="h-fam">
@@ -227,10 +227,12 @@ button.x{flex:none;width:44px;padding:0;color:var(--berry)}
   // Returns {pairs:[[giverIdx,receiverIdx]], swapsAvoided:bool} or {error}
   function drawNames(kids,noSwap){
     var n=kids.length,i,k;
+    var solo={};kids.forEach(function(p){solo[p.fam]=1;});
+    // One family only: everyone draws from the whole group, just never themselves.
+    if(Object.keys(solo).length<2){kids=kids.map(function(p,x){return {name:p.name,fam:'solo'+x,famName:p.famName};});}
     var sizes={},maxFam=null;
     kids.forEach(function(p){sizes[p.fam]=(sizes[p.fam]||0)+1;});
     for(k in sizes){if(maxFam===null||sizes[k]>sizes[maxFam])maxFam=k;}
-    if(Object.keys(sizes).length<2)return {error:'Add at least two families. With one family, every kid would draw a sibling.'};
     if(sizes[maxFam]*2>n){
       return {error:'The '+kids.filter(function(p){return String(p.fam)===String(maxFam);})[0].famName+' family has '+sizes[maxFam]+' of the '+n+' kids. That is more than half, so there are not enough other kids for them to draw. Add more kids from other families, or split that family into two groups.'};
     }
@@ -275,6 +277,9 @@ button.x{flex:none;width:44px;padding:0;color:var(--berry)}
     if(out.error){err.textContent=out.error;err.hidden=false;return;}
     if(noSwap&&!out.swapsAvoided){
       err.textContent='With these families, some kids have to draw each other. The draw below still keeps siblings apart.';
+      err.hidden=false;
+    }else if(state.families.filter(function(f){return parseKids(f.kids).length;}).length<2){
+      err.textContent='Only one family is listed, so everyone draws from the whole group. Nobody draws themselves.';
       err.hidden=false;
     }else{err.hidden=true;}
     state.result=out.pairs.map(function(p){
